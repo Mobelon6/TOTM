@@ -32,11 +32,12 @@ function hide() {
   if (!current) return;
   window.removeEventListener("scroll", current.reposition, true);
   window.removeEventListener("resize", current.reposition);
+  current.sizeObserver?.disconnect();
   current.menu.remove();
   current = null;
 }
 
-function show(image, actor) {
+function show(image, actor, application) {
   if (current?.image === image) return;
   hide();
   if (!image.isConnected) return;
@@ -71,12 +72,15 @@ function show(image, actor) {
   const reposition = () => {
     if (!image.isConnected) { hide(); return; }
     const rect = image.getBoundingClientRect();
-    if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) { hide(); return; }
-    menu.style.top = `${Math.max(2, rect.top + 5)}px`;
+    if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) { hide(); return; }
+    menu.style.top = `${Math.max(2, Math.min(innerHeight - menu.offsetHeight - 2, rect.top + 5))}px`;
     menu.style.left = `${Math.max(2, Math.min(innerWidth - menu.offsetWidth - 2, rect.right - menu.offsetWidth - 5))}px`;
   };
-  current = {image, menu, reposition};
+  const sizeObserver = new ResizeObserver(reposition);
+  current = {image, menu, reposition, application, sizeObserver};
+  sizeObserver.observe(image);
   reposition();
+  if (current?.menu !== menu) return;
   window.addEventListener("scroll", reposition, true);
   window.addEventListener("resize", reposition);
   menu.addEventListener("pointerleave", event => { if (event.relatedTarget !== image) hide(); });
@@ -97,7 +101,7 @@ function bindActorSheet(application, html) {
   // Rerenders may preserve the container but replace its media node.
   hoverArea.addEventListener("pointerenter", () => {
     const displayedImage = hoverArea.querySelector?.("img, video") ?? image;
-    show(displayedImage, actor);
+    show(displayedImage, actor, application);
   });
   hoverArea.addEventListener("pointerleave", event => {
     if (current && (hoverArea === current.image || hoverArea.contains(current.image)) &&
@@ -107,6 +111,9 @@ function bindActorSheet(application, html) {
 
 Hooks.once("init", () => {
   if (game.modules.get("share-media")?.active) return;
+  const closeMenu = app => { if (current?.application === app) hide(); };
+  Hooks.on("closeApplicationV2", closeMenu);
+  Hooks.on("closeActorSheet", closeMenu);
   Hooks.on("renderActorSheetV2", bindActorSheet);
   Hooks.on("renderActorSheet", bindActorSheet);
 });

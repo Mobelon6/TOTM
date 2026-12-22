@@ -138,3 +138,14 @@ await Promise.resolve();
 assert.equal(closes, 1, "global dismissal closes the received popup");
 assert.equal(sent.length, count, "receiver does not broadcast dismissal back");
 console.log("Popout 2D geometry, GM drag/zoom, ordered socket updates, local minimize and actor portrait selection passed.");
+
+const early = {type:"popout-move",sessionId:"loading",userId:"otherGM",x:0.2,y:0.5,sequence:8};
+receiveSocket(early);
+receiveSocket({...early,x:0.6,sequence:7});
+receiveSocket({...early,scale:999,sequence:9});
+assert.equal(PopoutPresentationController.pendingMoves.get("loading").sequence,8);
+receiveSocket({...early,sequence:10});
+assert.equal(PopoutPresentationController.pendingMoves.get("loading").sequence,10);
+receiveSocket({...early,type:"popout-dismiss"});
+receiveSocket({...early,sequence:11});
+assert.equal(PopoutPresentationController.pendingMoves.has("loading"),false);

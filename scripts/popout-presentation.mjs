@@ -55,6 +55,14 @@ export function isAuthorizedPopoutMessage(message, users) {
   return Boolean(users.get(message.userId)?.isGM);
 }
 
+function validMove(message) {
+  return Number.isFinite(message.x) && message.x >= 0 && message.x <= 1 &&
+    Number.isFinite(message.y) && message.y >= 0 && message.y <= 1 &&
+    Number.isSafeInteger(message.sequence) && message.sequence > 0 &&
+    (message.scale === undefined || (Number.isFinite(message.scale) &&
+      message.scale >= POPOUT_ZOOM_MIN && message.scale <= POPOUT_ZOOM_MAX));
+}
+
 export class PopoutPresentationController {
   static instances = new Map();
   static pendingMoves = new Map();
@@ -125,7 +133,10 @@ export class PopoutPresentationController {
       return;
     }
     const pending = PopoutPresentationController.pendingMoves.get(this.sessionId);
-    if (pending) this.receiveMove(pending);
+    if (pending) {
+      PopoutPresentationController.pendingMoves.delete(this.sessionId);
+      this.receiveMove(pending);
+    }
     else if (this.lastPosition) this.applyPosition();
   }
 
@@ -254,14 +265,8 @@ export class PopoutPresentationController {
   }
 
   receiveMove(message) {
-    if (!this.shared || !Number.isFinite(message.x) || !Number.isFinite(message.y)) return;
-    if (message.x < 0 || message.x > 1 || message.y < 0 || message.y > 1) return;
-    if (!Number.isSafeInteger(message.sequence) || message.sequence < 1) return;
-    const previous = this.lastSequences.get(message.userId) ?? 0;
-    if (message.sequence <= previous) return;
-    // Older .10 clients send only x/y. A malformed scale must not change zoom.
-    if (message.scale !== undefined &&
-        (!Number.isFinite(message.scale) || message.scale < POPOUT_ZOOM_MIN || message.scale > POPOUT_ZOOM_MAX)) return;
+    if (!this.shared || !validMove(message)) return;
+    if (message.sequence <= (this.lastSequences.get(message.userId) ?? 0)) return;
     this.lastSequences.set(message.userId, message.sequence);
     this.lastPosition = {x: message.x, y: message.y};
     if (message.scale !== undefined) this.scale = message.scale;
@@ -295,7 +300,9 @@ export class PopoutPresentationController {
   broadcastClose() {
     if (!this.shared || !game.user.isGM || this.dismissSent || this.remoteDismiss) return;
     this.dismissSent = true;
-    PopoutPresentationController.dismissed.add(this.sessionId);
+    const dismissed = PopoutPresentationController.dismissed;
+    dismissed.add(this.sessionId);
+    if (dismissed.size > 250) dismissed.delete(dismissed.values().next().value);
     game.socket.emit(CHANNEL, {type: "popout-dismiss", sessionId: this.sessionId, userId: game.userId});
   }
 
@@ -334,7 +341,13 @@ Hooks.once("ready", () => {
       instance?.dismissRemotely();
     } else if (!PopoutPresentationController.dismissed.has(message.sessionId)) {
       if (instance) instance.receiveMove(message);
-      else PopoutPresentationController.pendingMoves.set(message.sessionId, message);
+      else if (validMove(message)) {
+        const queue = PopoutPresentationController.pendingMoves;
+        const prior = queue.get(message.sessionId);
+        if (!prior || prior.userId !== message.userId || message.sequence > prior.sequence) {
+          queue.set(message.sessionId, message);
+        }
+      }
     }
     if (PopoutPresentationController.dismissed.size > 250) {
       PopoutPresentationController.dismissed.delete(PopoutPresentationController.dismissed.values().next().value);
