@@ -1,0 +1,70 @@
+{
+  "id": "totm",
+  "title": "TOTM",
+  "description": "Standalone Share Media-derived module with popout/fullscreen presentation, visual-novel portraits, shared overlay tokens, and synchronized cursors and pings on shared images.",
+  "version": "3.14.3-totm.11",
+  "compatibility": {
+    "minimum": "14.364",
+    "verified": "14.368",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "Maxime",
+      "url": "https://github.com/mech-tools"
+    }
+  ],
+  "esmodules": [
+    "./bootstrap.mjs"
+  ],
+  "styles": [
+    "./share-media.css",
+    "./scripts/presentation.css"
+  ],
+  "documentTypes": {
+    "RegionBehavior": {
+      "ShareRegion": {}
+    }
+  },
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    },
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "languages/fr.json"
+    },
+    {
+      "lang": "ja",
+      "name": "日本語",
+      "path": "languages/ja.json"
+    },
+    {
+      "lang": "ru",
+      "name": "Русский",
+      "path": "languages/ru.json"
+    }
+  ],
+  "flags": {
+    "hotReload": {
+      "extensions": [
+        "css",
+        "hbs",
+        "json",
+        "mjs"
+      ],
+      "paths": [
+        "share-media.css",
+        "templates/",
+        "languages/",
+        "scripts/"
+      ]
+    }
+  },
+  "socket": true,
+  "license": "LICENSE",
+  "readme": "CUSTOM-README.md"
+}
