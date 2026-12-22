@@ -1,0 +1,123 @@
+/* Outside the original cascade layers so Foundry's window rules cannot resize portraits. */
+.totm-portrait-layer {
+  position:fixed !important; top:auto !important; right:auto !important;
+  margin:0 !important; padding:0 !important; border:0 !important; background:none !important;
+  box-shadow:none !important; transform:translateX(-50%); opacity:0; z-index:2147483000;
+  pointer-events:none; overflow:visible; max-width:none !important; max-height:none !important;
+  display:block !important; contain:layout style; isolation:isolate;
+}
+.totm-portrait-crop {position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none;}
+.totm-portrait-layer[data-draggable="true"] .totm-portrait-crop {pointer-events:auto;cursor:grab;touch-action:none;user-select:none;}
+.totm-portrait-layer.dragging .totm-portrait-crop {cursor:grabbing;}
+.totm-portrait-crop img {
+  display:block;position:absolute;top:0;left:0;width:100%;height:var(--totm-art-height);
+  max-width:none;max-height:none;object-fit:contain;border:0;
+  mask-image:linear-gradient(to bottom,#000 var(--totm-fade-start),transparent var(--totm-fade-end)),linear-gradient(to right,transparent,#000 var(--totm-edge),#000 calc(100% - var(--totm-edge)),transparent);
+  mask-composite:intersect;
+}
+.totm-portrait-outline {position:absolute;z-index:0;display:block;max-width:none;max-height:none;border:0;background:transparent;pointer-events:none;}
+.totm-portrait-actions {position:absolute;z-index:10;left:50%;top:0;transform:translate(-50%,-50%);display:flex;gap:4px;pointer-events:auto;opacity:.9;transition:opacity .2s;}
+.totm-portrait-actions:hover,.totm-portrait-actions:focus-within {opacity:1;}
+.totm-portrait-actions button {display:grid;place-items:center;width:34px;height:30px;min-width:34px;padding:0;margin:0;background:#25232df0;color:white;border:1px solid #ddd9;border-radius:4px;box-shadow:0 2px 8px #000a;pointer-events:auto;}
+.totm-image-token-canvas {
+  position:absolute; inset:0; width:100%; height:100%; z-index:3;
+  padding:0; margin:0; border:0; background:transparent;
+  pointer-events:auto; touch-action:none; outline:none;
+}
+.totm-image-token-canvas:focus {outline:none;}
+#shm-fullscreen.folded .totm-image-interaction {display:none !important;pointer-events:none !important;}
+#shm-fullscreen .actions {z-index:20;}
+#totm-portrait-settings .scrollable {overflow-y:auto;max-height:100%;}
+
+/* Floating Popout control bar follows the media frame instead of the screen. */
+[id^="shm-popout-"].totm-gm-draggable-popout:not(.minimized) .media-frame,
+[id^="shm-popout-"].totm-gm-draggable-popout:not(.minimized) .totm-image-interaction {
+  cursor: grab;
+}
+[id^="shm-popout-"].totm-gm-draggable-popout.totm-popout-dragging .media-frame,
+[id^="shm-popout-"].totm-gm-draggable-popout.totm-popout-dragging .totm-image-interaction {
+  cursor: grabbing;
+}
+[id^="shm-popout-"].totm-shared-popout.totm-popout-dragging,
+[id^="shm-popout-"].totm-shared-popout.totm-popout-dragging * {
+  user-select: none !important;
+}
+
+/* Actor portrait hover actions are client-side controls, not sheet data. */
+.totm-actor-portrait-actions {
+  position: fixed;
+  z-index: 2147482900;
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  padding: 3px;
+  background: rgb(12 12 16 / .80);
+  border: 1px solid rgb(255 255 255 / .30);
+  border-radius: 5px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .45);
+}
+.totm-actor-portrait-actions button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  min-height: 29px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  color: #fff;
+  background: transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.totm-actor-portrait-actions button:hover,
+.totm-actor-portrait-actions button:focus-visible {
+  background: rgb(255 255 255 / .18);
+}
+
+/* Override Foundry/theme button flex sizing outside the original shm CSS layer.
+   flexrow gives its children flexible widths otherwise, producing oval buttons. */
+[id^="shm-popout-"].shm-replace-popout:not(.minimized) .shm-popout-actions {
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+[id^="shm-popout-"].shm-replace-popout:not(.minimized) .shm-popout-actions > button.totm-popout-control {
+  --totm-control-diameter: 28px;
+  box-sizing: border-box !important;
+  flex: 0 0 var(--totm-control-diameter) !important;
+  aspect-ratio: 1 / 1 !important;
+  width: var(--totm-control-diameter) !important;
+  min-width: var(--totm-control-diameter) !important;
+  max-width: var(--totm-control-diameter) !important;
+  height: var(--totm-control-diameter) !important;
+  min-height: var(--totm-control-diameter) !important;
+  max-height: var(--totm-control-diameter) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  border-radius: 50% !important;
+  overflow: hidden;
+  text-align: center;
+}
+[id^="shm-popout-"].shm-replace-popout .shm-popout-actions > button.totm-popout-control > svg {
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+/* Keep a true rectangle at every zoom level instead of a stretched image. */
+[id^="shm-popout-"].totm-shared-popout .media-frame {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+}
+.totm-actor-portrait-actions button > svg {
+  pointer-events: none;
+  display: block;
+  width: 17px;
+  height: 17px;
+}

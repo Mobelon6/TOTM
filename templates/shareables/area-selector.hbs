@@ -1,0 +1,42 @@
+<area-selector>
+    {{!-- Instructions --}}
+    {{~#if areas.length}}
+        <p class="hint">{{localize "share-media.shareables.selector.area.description"}}</p>
+    {{~else}}
+        <p class="hint">
+            {{{localize "share-media.shareables.selector.area.zero" type=(localize "TYPES.RegionBehavior.totm.ShareRegion")}}}
+        </p>
+    {{~/if}}
+
+    {{!-- Regions --}}
+    <div class="scrollable flexcol">
+        {{~#each areas as |area|}}
+            <div class="form-group" data-area-uuid="{{area.uuid}}">
+                {{!-- Label --}}
+                <label for="{{area.uuid}}" class="flexrow">
+                    <i class="shm square padded pip" style="--pip-color: {{area.color.css}}"></i>
+                    {{~ifThen area.name area.name (localize "share-media.shareables.selector.area.tile.no-name") }}
+                </label>
+
+                {{!-- Field --}}
+                <div class="shm form-fields">
+                    <input type="radio" name="area" id="{{area.uuid}}" value="{{area.uuid}}"
+                        {{~#if area.checked}}checked{{~/if}}>
+                </div>
+            </div>
+        {{~/each}}
+    </div>
+
+    {{!-- Footer --}}
+    <footer class="form-footer">
+        <button type="submit">
+            {{~#if areas.length}}
+                <i class="fa {{icons.validate}}"></i>
+                {{localize "share-media.base.validate"}}
+            {{~else}}
+                <i class="fa {{icons.cancel}}"></i>
+                {{localize "share-media.base.cancel"}}
+            {{~/if}}
+        </button>
+    </footer>
+</area-selector>

@@ -1,0 +1,242 @@
+{
+  "share-media": {
+    "base": {
+      "validate": "Valider",
+      "cancel": "Annuler"
+    },
+    "ui.actions": {
+      "popoutAll": {
+        "label": "Fenêtre",
+        "description": "Partager le média dans une fenêtre"
+      },
+      "popoutSelection": {
+        "label": "Fenêtre &rarr; utilisateurs spécifiques",
+        "description": "Sélectionner des utilisateurs spécifiques avec qui partager"
+      },
+      "fullscreenAll": {
+        "label": "Plein écran",
+        "description": "Partager le média en plein écran"
+      },
+      "fullscreenSelection": {
+        "label": "Plein écran &rarr; utilisateurs spécifiques",
+        "description": "Sélectionner des utilisateurs spécifiques avec qui partager"
+      },
+      "chatAll": {
+        "label": "Portrait",
+        "description": "Show a visual-novel portrait"
+      },
+      "chatSelection": {
+        "label": "Portrait → specific users",
+        "description": "Show a portrait to selected users"
+      },
+      "sceneFit": {
+        "label": "Scène",
+        "description": "Partager le média sur la scène actuelle (ajusté)"
+      },
+      "sceneFill": {
+        "label": "Scène &rarr; remplir",
+        "description": "Partager le média sur la scène actuelle (remplir)"
+      }
+    },
+    "ui.settings": {
+      "label": "Paramètres",
+      "description": "Configurer les paramètres du média",
+      "categories": {
+        "popout": "Fenêtre",
+        "fullscreen": "Plein écran",
+        "video": "Vidéo"
+      },
+      "darkness": {
+        "label": "Obscurité",
+        "description": "Appliquer l'obscurité de la scène"
+      },
+      "immersive": {
+        "label": "Immersif",
+        "description": "Masquer l'interface de FoundryVTT"
+      },
+      "controls": {
+        "label": "Contrôles",
+        "description": "Afficher les contrôles du plein écran aux joueurs"
+      },
+      "loop": {
+        "label": "Boucler",
+        "description": "Lecture en boucle de la vidéo"
+      },
+      "mute": {
+        "label": "Muet",
+        "description": "Couper le son de la vidéo"
+      }
+    },
+    "ui.sidebar": {
+      "label": "Historique des médias",
+      "loading": "Chargement des médias précédents",
+      "header": {
+        "link": {
+          "label": "Partager un lien"
+        },
+        "clear": {
+          "label": "Effacer l'historique",
+          "description": "<strong>Êtes-vous sûr ?</strong> Tous les médias de l'historique seront définitivement supprimés."
+        }
+      },
+      "gm-actions": {
+        "targetUsers.no-players": "Non partagé avec les joueurs",
+        "share": "Partager à nouveau"
+      }
+    },
+    "ui.browser": {
+      "label": "Explorateur de médias",
+      "empty": "Aucun média. Naviguez vers un autre dossier.",
+      "upload.label": "Glissez-déposez des fichiers dans cette fenêtre",
+      "fileNames.label": "Basculer l'affichage des noms de fichier",
+      "layout.label": "Nombre de colonnes à afficher",
+      "drop.label": "Déposez des fichiers ici pour les ajouter à ce dossier",
+      "convert.label": "Conversion des images au format webp",
+      "convert.description": "Certains fichiers seront convertis en WebP pour de meilleures performances. Choisissez une valeur de qualité (10-100) : des valeurs plus faibles réduisent la taille et la qualité, des valeurs plus élevées augmentent les deux.",
+      "folderFilter": {
+        "label": "Afficher uniquement les dossiers cochés",
+        "select": "Inclure le dossier dans le filtre",
+        "empty": "Aucun dossier n’est coché."
+      }
+    },
+    "layers": {
+      "fullscreen": {
+        "dismiss": {
+          "label": "Fermer"
+        },
+        "minimize": {
+          "label": "Réduire"
+        },
+        "maximize": {
+          "label": "Agrandir"
+        }
+      },
+      "chat": {
+        "share": "Partager à nouveau"
+      }
+    },
+    "canvas.layer": {
+      "control.label": "Outils de Média",
+      "control.type": "Media",
+      "tools": {
+        "select.label": "Sélection de média",
+        "link.label": "Lien média",
+        "clear.label": "Supprimer tous les médias"
+      },
+      "tile": {
+        "label": "Configuration Share Media ",
+        "enabled.label": "Tuile Share Media",
+        "enabled.description": "Activer cette tuile comme zone d'affichage pour le partage de médias sur la scène."
+      },
+      "hud": {
+        "share": "Partager à nouveau"
+      }
+    },
+    "shareables.selector": {
+      "entities.label": "Partager ce média",
+      "entities.contextmenu": "(Clic droit pour partager le média de la fiche)",
+      "area": {
+        "label": "Sélecteur de zone",
+        "description": "Choisissez une région dans la liste. Survolez pour prévisualiser la zone, puis sélectionnez votre région préférée.",
+        "zero": "Aucune zone Share Media détectée.<br><br><strong><u>Région</u></strong> : vous devez créer au moins une région avec <strong>au moins une forme</strong> et avec <strong>au moins un comportement activé</strong> de type : \"{type}\" <strong>sur la scène actuelle</strong>.<br><br><strong><u>Tuile</u></strong> : vous devez créer <strong>au moins une tuile</strong> avec Share Media activé <strong>sur la scène actuelle</strong>.",
+        "tile.no-name": "Tuile sans nom"
+      },
+      "user": {
+        "label": "Sélecteur d'utilisateurs",
+        "description": "Choisissez un ou plusieurs utilisateurs dans la liste. Les maîtres de jeu reçoivent toujours les médias partagés sauf s'ils sont sur liste noire."
+      },
+      "share": {
+        "label": "Sélecteur de partage",
+        "description": "Choisissez comment partager ce média et configurez les paramètres pour votre méthode de partage sélectionnée. Cliquez sur valider quand vous êtes prêt à partager.",
+        "link": {
+          "label": "Lien média",
+          "description": "Remplissez le champ avec une URL valide d'un média."
+        },
+        "mode": {
+          "label": "Méthode de partage"
+        },
+        "settings": {
+          "label": "Paramètres : {mode}"
+        }
+      }
+    },
+    "settings": {
+      "mediaSettings": {
+        "label": "Paramètres par défaut des médias",
+        "name": "Paramètres par défaut des médias",
+        "hint": "Configurez les paramètres par défaut qui seront appliqués lors du partage des médias avec les joueurs.",
+        "description": "Ce sont les paramètres par défaut qui seront automatiquement appliqués lors du partage des médias. Vous pouvez aussi modifier ces paramètres au cas par cas pour chaque média."
+      },
+      "mediaSidebarSettings": {
+        "label": "Paramètres de la barre latérale",
+        "name": "Barre latérale des médias",
+        "hint": "Configurez l'affichage et les paramètres d'accès pour la barre latérale des médias.",
+        "description": "Contrôle la visibilité et les permissions d'accès pour la barre latérale qui affiche tous les médias précédemment partagés. Configurez si la barre latérale est activée, restreignez l'accès aux maîtres de jeu uniquement, et contrôlez quelles méthodes de partage des médias sont affichées dans la barre latérale.",
+        "options": {
+          "general": {
+            "label": "Préférences générales",
+            "enabled.label": "Activer la barre latérale",
+            "enabled.hint": "Activer la barre latérale pour afficher l'historique des médias partagés.",
+            "gmOnly.label": "Maîtres de jeu uniquement",
+            "gmOnly.hint": "N'autoriser que les maîtres de jeu à accéder à la barre latérale."
+          },
+          "layers": {
+            "label": "Méthodes de partage des médias",
+            "hint": "Sélectionnez quelles méthodes de partage seront suivies dans l'historique des médias et affichées dans la barre latérale.",
+            "popout.label": "Partage en fenêtre",
+            "popout.hint": "Afficher les médias partagés en fenêtre dans la barre latérale.",
+            "fullscreen.label": "Partage en plein écran",
+            "fullscreen.hint": "Afficher les médias partagés en plein écran dans la barre latérale.",
+            "chat.label": "Portrait Sharing",
+            "chat.hint": "Display shared portraits in the sidebar",
+            "scene.label": "Partage sur la scène",
+            "scene.hint": "Afficher les médias partagés sur la scène dans la barre latérale."
+          }
+        }
+      },
+      "entitySharingSettings": {
+        "label": "Paramètres de partage d'entités",
+        "name": "Paramètres de partage des entités",
+        "hint": "Configurez comment les boutons de partage et les entrées de menu contextuel apparaissent pour les entités du jeu.",
+        "description": "Contrôlez l'affichage et le comportement des paramètres de partage des médias pour les entités. Configurez si les options de partage apparaissent sur les tokens, comme entrées de menu contextuel sur les fiches, ou les deux, et si les noms d'entités sont affichés.",
+        "options": {
+          "sheetHeader.label": "Bouton de la fiche",
+          "sheetHeader.hint": "Ajouter un bouton de partage dans l'en-tête de la fiche.",
+          "sheetMenu.label": "Menu contextuel de la fiche",
+          "sheetMenu.hint": "Ajouter des entrées de partage des médias au menu contextuel de la fiche.",
+          "hud.label": "Bouton HUD",
+          "hud.hint": "Afficher les boutons de partage des médias directement sur le HUD.",
+          "caption.label": "Afficher le nom de l'entité",
+          "caption.hint": "Afficher le nom de l'entité à côté du média partagé."
+        }
+      },
+      "blacklistSettings": {
+        "label": "Liste noire d'utilisateurs",
+        "name": "Liste noire d'utilisateurs",
+        "hint": "Exclure des utilisateurs spécifiques de la réception de médias partagés.",
+        "description": "Cochez les cases à côté des utilisateurs auxquels vous ne souhaitez pas partager de médias."
+      }
+    }
+  },
+  "TYPES": {
+    "RegionBehavior": {
+      "share-media": {
+        "ShareRegion": "Région Share Media"
+      },
+      "totm": {
+        "ShareRegion": "Région TOTM"
+      }
+    }
+  },
+  "totm": {
+    "popout": {
+      "minimize": "Réduire localement",
+      "dismiss": "Fermer pour tous",
+      "close": "Fermer"
+    },
+    "actorPortrait": {
+      "popout": "Afficher Popout à tous",
+      "portrait": "Afficher Portrait à tous"
+    }
+  }
+}

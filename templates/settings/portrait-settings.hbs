@@ -1,0 +1,12 @@
+<div class="standard-form scrollable">
+  <fieldset><legend>Портреты — визуальная новелла</legend>
+    <p class="hint">Размеры относятся к экрану, точки градиента — к полному исходному арту сверху вниз. Outline-подложка повторяет альфа-контур непрозрачной части изображения и затухает наружу. По умолчанию её внутренняя сторона у границы изображения имеет 5% прозрачности. Изменения применяются при следующем показе.</p>
+    {{#each portraits}}<div class="form-group"><label>{{label}}</label><div class="form-fields"><input type="number" name="{{key}}" value="{{value}}" min="{{min}}" max="{{max}}" step="1" required></div></div>{{/each}}
+    <div class="form-group"><label>Цвет outline-подложки</label><div class="form-fields"><input type="color" name="backgroundColor" value="{{color}}"></div></div>
+  </fieldset>
+  <fieldset><legend>Токены на полноэкранном изображении</legend>
+    <p class="hint">Мастер, открывший показ: перетащить актёра из списка; двигать токен мышью; колесо — размер; Delete — удалить выбранный токен. Двойной щелчок открывает лист при наличии доступа. На карту токены не добавляются.</p>
+    {{#each tokens}}<div class="form-group"><label>{{label}}</label><div class="form-fields"><input type="number" name="{{key}}" value="{{value}}" min="{{min}}" max="{{max}}" step="1" required></div></div>{{/each}}
+  </fieldset>
+  <footer class="form-footer"><button type="submit"><i class="fas fa-save"></i> Сохранить</button></footer>
+</div>

@@ -1,0 +1,39 @@
+<entity-sharing-settings>
+    <p class="hint">{{localize (concat "share-media.settings." description)}}</p>
+
+    {{!-- Settings --}}
+    <div class="scrollable flexcol tab">
+        {{~#each entitySharingSettings as |setting category|}}
+            <fieldset>
+                <legend>{{localize (lookup @root.categoryLabels category)}}</legend>
+                {{~#each setting as |checked name|}}
+                    <div class="form-group">
+                        {{!-- Label --}}
+                        <label for="{{category}}.{{name}}">
+                            {{localize (concat "share-media.settings.entitySharingSettings.options." name ".label")}}
+                        </label>
+
+                        {{!-- Field --}}
+                        <div class="shm form-fields">
+                            <input type="checkbox" name="{{category}}.{{name}}" id="{{category}}.{{name}}"
+                                {{~#if checked}} checked {{~/if}}>
+                        </div>
+
+                        {{!-- Hint --}}
+                        <p class="hint">
+                            {{localize (concat "share-media.settings.entitySharingSettings.options." name ".hint")}}
+                        </p>
+                    </div>
+                {{~/each}}
+            </fieldset>
+        {{~/each}}
+    </div>
+
+    {{!-- Footer --}}
+    <footer class="form-footer">
+        <button type="submit">
+            <i class="fa {{icons.validate}}"></i>
+            {{localize "share-media.base.validate"}}
+        </button>
+    </footer>
+</entity-sharing-settings>

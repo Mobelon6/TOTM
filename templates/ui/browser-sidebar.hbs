@@ -1,0 +1,42 @@
+{{!--  Folder template  --}}
+{{#*inline "folderNode"}}
+    <li class="{{~#if (eq path @root.target)}}active{{~/if}} {{~#if expanded}} expanded{{~/if}}"
+        style="--depth: {{depth}}">
+        <div class="folder-row {{~#if filterContext}} filter-context{{~/if}}">
+            <input type="checkbox"
+                class="folder-filter-checkbox"
+                data-action="toggleFolderSelection"
+                data-path="{{path}}"
+                data-tooltip="share-media.ui.browser.folderFilter.select"
+                aria-label="{{localize 'share-media.ui.browser.folderFilter.select'}}"
+                {{#if selected}}checked{{/if}}>
+            <span class="shm" data-action="toggleDir" data-path="{{path}}">
+                <i class="fa {{ifThen expanded @root.icons.folderOpen @root.icons.folderClosed }}"></i>
+                {{name}}
+            </span>
+        </div>
+        {{~#if (and expanded children.length)}}
+            <ul>
+                {{#each children}}
+                    {{> folderNode}}
+                {{/each}}
+            </ul>
+        {{~/if}}
+    </li>
+{{/inline}}
+
+{{!--  Actual Template  --}}
+<section class="sidebar">
+    {{!--  Folder tree  --}}
+    {{#if roots.length}}
+        <ul class="folder-tree">
+            {{~#each roots}}
+                {{> folderNode }}
+            {{~/each}}
+        </ul>
+    {{else}}
+        {{#if folderFilterActive}}
+            <div class="folder-filter-empty">{{localize "share-media.ui.browser.folderFilter.empty"}}</div>
+        {{/if}}
+    {{/if}}
+</section>

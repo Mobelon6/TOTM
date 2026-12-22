@@ -1,0 +1,18 @@
+<figure class="flexcol">
+    {{!-- "media-frame" is needed to adjust the size of the darkness overlay  --}}
+    <div class="media-frame">
+        {{!--  Darkness Overlay  --}}
+        {{~#if darkness}}
+            <div class="darkness" style="--darkness-color: {{darknessColor}}; opacity: {{initialOpacity}}">
+            </div>
+        {{~/if}}
+
+        {{!--  Media  --}}
+        {{> "share-media.media" passthrough=passthrough src=media clickable=clickable metadata=metadata isVideo=isVideo videoIcon=@root.icons.play autoplay=autoplay}}
+    </div>
+
+    {{!--  Caption  --}}
+    {{#if caption}}
+        <figcaption>{{caption}}</figcaption>
+    {{/if}}
+</figure>

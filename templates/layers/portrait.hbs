@@ -1,0 +1,12 @@
+<div class="totm-portrait-body">
+  <div class="totm-portrait-background"></div>
+  <div class="totm-portrait-crop"><img src="{{src}}" alt="{{caption}}"></div>
+  <div class="totm-portrait-actions">
+    {{#if isGM}}
+      <button type="button" data-action="dismissPlayers" title="Убрать у игроков" aria-label="Убрать у игроков"><i class="fas fa-users-slash"></i></button>
+      <button type="button" data-action="dismiss" title="Убрать у всех" aria-label="Убрать у всех"><i class="fas fa-times"></i></button>
+    {{else}}
+      <button type="button" data-action="closeLocal" title="Закрыть у себя" aria-label="Закрыть у себя"><i class="fas fa-times"></i></button>
+    {{/if}}
+  </div>
+</div>
