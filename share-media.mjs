@@ -3580,14 +3580,16 @@ function DarknessMixin(Base) {
     #previousCanvasDarknessLevel = null;
     #darknessAnimation = null;
     get canDisplayDarkness() {
-      return this.options.darkness && game.scenes.get(this.#darknessSceneId);
+      return this.options.darkness && !!this.#darknessSceneId && game.scenes.get(this.#darknessSceneId);
     }
     async#updateDarkness(document2, changed, options, _userId) {
       if (document2.id !== this.#darknessSceneId || !hasProperty(changed, "environment.darknessLevel"))
         return;
-      if (this.minimized) {
+      if (!this.darknessOverlay) return;
+      if (this.minimized || this.folded) {
         if (this.#darknessAnimation)
           this.#darknessAnimation.cancel();
+        this.#darknessAnimation = null;
         this.darknessOverlay.style.opacity = changed.environment.darknessLevel;
         return;
       }
@@ -3638,24 +3640,39 @@ function DarknessMixin(Base) {
     _prepareHookContext() {
       return {
         ...super._prepareHookContext(),
-        darkness: this.options.darkness
+        darkness: !!this.canDisplayDarkness
       };
     }
     _configureRenderOptions(options) {
       super._configureRenderOptions(options);
-      this.#darknessSceneId = this.options.sceneId ?? game.canvas.scene?.id ?? null;
+      // Images follow the viewer's canvas only in fullscreen. A shared
+      // image may carry the sender's previous scene ID in its options.
+      this.#darknessSceneId = this.isVideo ? (this.options.sceneId ?? game.canvas.scene?.id ?? null)
+        : this instanceof FullscreenLayer ? (game.canvas.scene?.id ?? this.options.sceneId ?? null) : null;
+    }
+    #readyHookId = null;
+    #syncScene(scene) {
+      if (!scene || !this.darknessOverlay) return;
+      this.#darknessAnimation?.cancel();
+      this.#darknessAnimation = null;
+      this.#darknessSceneId = scene.id;
+      this.darknessOverlay.style.opacity = String(scene.environment?.darknessLevel ?? 0);
     }
     async _onFirstRender(context, options) {
       await super._onFirstRender(context, options);
       if (this.canDisplayDarkness) {
         this.#sceneHookId = Hooks.on("updateScene", this.#updateDarkness.bind(this));
-        this.#canvasHookId = Hooks.on("configureCanvasEnvironment", this.#onCanvasEnvironmentChange.bind(this));
+        if (!this.isVideo && this instanceof FullscreenLayer) {
+          this.#readyHookId = Hooks.on("canvasReady", canvas => this.#syncScene(canvas.scene));
+        } else this.#canvasHookId = Hooks.on("configureCanvasEnvironment", this.#onCanvasEnvironmentChange.bind(this));
       }
     }
     async _onRender(context, options) {
       await super._onRender(context, options);
       if (this.canDisplayDarkness)
         this.darknessOverlay = this.element.querySelector(".darkness");
+      if (this.canDisplayDarkness && !this.isVideo && this instanceof FullscreenLayer)
+        this.#syncScene(game.canvas.scene);
     }
     async _postRender(context, options) {
       await super._postRender(context, options);
@@ -3674,6 +3691,8 @@ function DarknessMixin(Base) {
       this._resetDarknessDOM();
     }
     _resetDarknessState() {
+      if (this.#readyHookId !== null) Hooks.off("canvasReady", this.#readyHookId);
+      this.#readyHookId = null;
       if (this.#sceneHookId)
         Hooks.off("updateScene", this.#sceneHookId);
       this.#sceneHookId = null;

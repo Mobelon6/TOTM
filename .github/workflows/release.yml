@@ -1,0 +1,80 @@
+name: Foundry release
+on:
+  push:
+    branches: [main]
+    paths: [module.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: foundry-release
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test in Chromium
+        run: |
+          python -m pip install playwright aiohttp
+          export CHROMIUM="$(command -v google-chrome)"
+          python tests/portrait.py
+  package:
+    needs: browser
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/*.mjs
+      - name: Package
+        shell: python
+        run: |
+          import json, os, re, zipfile
+          from pathlib import Path
+          m = json.loads(Path('module.json').read_text())
+          v = m['version']
+          assert re.fullmatch(r'[0-9][0-9A-Za-z.-]*', v)
+          assert m['id'] == 'totm'
+          base = 'https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/releases/'
+          assert m['manifest'] == base + 'latest/download/module.json'
+          assert m['download'] == base + f'download/v{v}/totm.zip'
+          paths = ['module.json','LICENSE','licenses','assets','data','lang','languages','presets','scripts','styles','templates','bootstrap.mjs','share-media.mjs','share-media.css']
+          if m.get('readme'): paths.append(m['readme'])
+          with zipfile.ZipFile('totm.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for p in map(Path,paths):
+                  for f in sorted(p.rglob('*')) if p.is_dir() else [p]:
+                      if f.is_file() and not f.is_symlink() and not f.name.startswith('.'):
+                          z.write(f)
+          with zipfile.ZipFile('totm.zip') as z:
+              assert z.testzip() is None
+              assert z.read('module.json') == Path('module.json').read_bytes()
+              for x in m.get('esmodules',[]) + m.get('styles',[]) + [s['path'] for s in m.get('languages',[])]:
+                  z.getinfo(str(Path(x)))
+          with open(os.environ['GITHUB_ENV'],'a') as env:
+              print(f'TAG=v{v}', file=env)
+      - name: Publish tested module
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Version $TAG already exists. Increment module.json before publishing."
+            exit 1
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "totm $TAG" --draft --generate-notes module.json totm.zip
+          gh release edit "$TAG" --draft=false --latest
