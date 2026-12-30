@@ -1,0 +1,55 @@
+name: Verify public Foundry download
+on:
+  workflow_run:
+    workflows: ["Foundry release"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-download.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Fetch public manifest and ZIP without credentials
+        shell: python
+        run: |
+          import io, json, os, time, urllib.request, zipfile
+          from pathlib import Path
+          local = Path("module.json").read_bytes()
+          m = json.loads(local)
+          base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/"
+          url = base + "latest/download/module.json"
+          assert m["manifest"] == url
+          download = base + "download/v" + m["version"] + "/" + m["id"] + ".zip"
+          assert m["download"] == download
+          for delay in (0, 5, 15, 30):
+              time.sleep(delay)
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as response:
+                      assert response.read() == local, "Manifest differs from checkout"
+                  with urllib.request.urlopen(download, timeout=40) as response:
+                      archive = response.read()
+                  break
+              except (OSError, AssertionError):
+                  if delay == 30: raise
+          paths = ["module.json","LICENSE","licenses","assets","data","lang","languages","presets","scripts","styles","templates","bootstrap.mjs","share-media.mjs","share-media.css"]
+          if m.get("readme"): paths.append(m["readme"])
+          expected = {str(f) for p in map(Path, paths)
+                      for f in (p.rglob("*") if p.is_dir() else [p])
+                      if f.is_file() and not f.is_symlink() and not f.name.startswith(".")}
+          with zipfile.ZipFile(io.BytesIO(archive)) as z:
+              assert len(z.namelist()) == len(expected)
+              assert set(z.namelist()) == expected, set(z.namelist()) ^ expected
+              for name in sorted(expected):
+                  assert z.read(name) == Path(name).read_bytes(), name
+          print("Verified", m["id"], m["version"], len(expected), "files via public release URLs")
