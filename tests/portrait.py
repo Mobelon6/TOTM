@@ -35,3 +35,5 @@ with sync_playwright() as pw:
                     assert actual==[(1 if media=="video" else 2) if gm else 0,True,True],actual
         page.close()
     print("16 portrait checks passed")
+    from browser import check_browser
+    check_browser(browser)

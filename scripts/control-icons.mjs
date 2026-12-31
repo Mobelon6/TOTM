@@ -1,6 +1,6 @@
 /** Small UI pictograms, independent of installed icon-font versions/themes. */
 const PATHS = Object.freeze({
-  popout: ["M3 4h18v16H3z", "M3 9h18", "M7 12h10v5H7z"],
+  popout: ["M3 5h18v14H3z"],
   portrait: ["M12 12a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7z", "M4.5 20c.25-4.5 2.75-6.5 7.5-6.5s7.25 2 7.5 6.5"],
   minimize: ["M5 16h14"],
   close: ["M6 6l12 12", "M18 6L6 18"]

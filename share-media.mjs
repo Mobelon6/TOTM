@@ -1,3 +1,5 @@
+import {browserClass} from "./scripts/browser.mjs";
+import {installNativeShare} from "./scripts/native-share.mjs";
 import { PortraitLayer, getPresentationSettings } from "./scripts/portrait-mode.mjs";
 import { PopoutPresentationController } from "./scripts/popout-presentation.mjs";
 var __defProp = Object.defineProperty;
@@ -109,7 +111,6 @@ var ENTITY_SETTINGS = {
   tiles: { hud: Boolean(true) }
 };
 var MEDIA_HOOKS = [
-  { on: "renderMediaBrowser", htmlContext: [".media-list"] },
   { on: "renderJournalEntrySheet", htmlContext: [".journal-entry-page:not(form)"] },
   { on: "renderActorSheetV2", htmlContext: [".editor-content:not(.ProseMirror)"] },
   { on: "renderItemSheetV2", htmlContext: [".editor-content:not(.ProseMirror)"] },
@@ -201,7 +202,7 @@ var ICONS = {
   validate: "fa-check",
   cancel: "fa-ban",
   settings: "fa-ellipsis",
-  popoutAll: "fa-window-flip",
+  popoutAll: "totm-window-icon",
   popoutSelection: "fa-screen-users",
   fullscreenAll: "fa-display",
   fullscreenSelection: "fa-screen-users",
@@ -553,9 +554,16 @@ var registerSettings = () => {
     scope: CONST.SETTING_SCOPES.CLIENT,
     type: new ObjectField({ initial: {} })
   });
+  for (const key of ["nativeToPopout","showHistoryGM","showHistoryPlayers"]) {
+    game.settings.register("totm",key,{
+      name:"totm.browser."+key, hint:"totm.browser."+key+"Hint",
+      scope:CONST.SETTING_SCOPES.WORLD,config:true,type:Boolean,default:key!=="nativeToPopout",
+      requiresReload:key!=="nativeToPopout"
+    });
+  }
   game.settings.register("totm", settings.rememberMediaBrowserChanges, {
-    name: "Remember Media Browser changes",
-    hint: "Remember file-name visibility, media column count, directory-panel width, directory-panel state, folder selections/filter state, and Media Browser position between sessions.",
+    name: "totm.browser.remember",
+    hint: "totm.browser.rememberHint",
     scope: CONST.SETTING_SCOPES.CLIENT,
     config: true,
     type: Boolean,
@@ -1185,6 +1193,7 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
   };
   #sidebarSettings = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaSidebarSettings);
   #firstViewed = false;
+  #stampTimer = null;
   #mediaLog = null;
   #mediaLoadingMessage = null;
   #isAtBottom = true;
@@ -1260,6 +1269,7 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
       this.mediaCollection.delete(media.id);
     if (!this.isPopout)
       this.mediaCollection.set(media.id, media);
+    if (!this.isPopout) Hooks.callAll("totm.historyChanged");
     if (!this.#sidebarSettings.enabled)
       return;
     if (this.#sidebarSettings.gmOnly && !game.user.isGM)
@@ -1286,6 +1296,7 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
   async _removeMedia({ id, options = {} }) {
     if (!this.isPopout && this.mediaCollection.has(id))
       this.mediaCollection.delete(id);
+    if (!this.isPopout) Hooks.callAll("totm.historyChanged");
     if (!this.#sidebarSettings.enabled)
       return;
     if (this.#sidebarSettings.gmOnly && !game.user.isGM)
@@ -1319,6 +1330,7 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
   async _flushMedia() {
     if (!this.isPopout)
       this.mediaCollection.clear();
+    if (!this.isPopout) Hooks.callAll("totm.historyChanged");
     if (!this.#sidebarSettings.enabled)
       return;
     if (this.#sidebarSettings.gmOnly && !game.user.isGM)
@@ -1468,7 +1480,7 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
     this.#jumpToBottom = this.element.querySelector(".jump-to-bottom");
     this.#mediaLog.addEventListener("scroll", this.#onScrollLog.bind(this), { passive: true });
     if (!this.isPopout) {
-      setInterval(this.#updateTimestamps.bind(this, document), this.constructor.UPDATE_TIMESTAMP_FREQUENCY);
+      this.#stampTimer = setInterval(this.#updateTimestamps.bind(this, document), this.constructor.UPDATE_TIMESTAMP_FREQUENCY);
     }
   }
   async _postRender(context, options) {
@@ -1479,6 +1491,8 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
   }
   _onClose(options) {
     super._onClose(options);
+    clearInterval(this.#stampTimer);
+    this.#firstViewed = false;
     this.#mediaLog = null;
     this.#mediaLoadingMessage = null;
     this.#jumpToBottom = null;
@@ -1496,9 +1510,9 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
       return;
     setTimeout(async () => {
       await game.modules.shareMedia.utils.nextAnimationFrames();
-      this.#mediaLog.scrollHeight;
+      if (!this.#mediaLog) return;
       await game.modules.shareMedia.utils.nextAnimationFrames();
-      this.#mediaLog.scrollTop = 2147483583;
+      if (this.#mediaLog) this.#mediaLog.scrollTop = 2147483583;
     }, 10);
   }
   async _processAndRenderMedia(mediaList) {
@@ -1554,747 +1568,7 @@ class MediaSidebar extends HandlebarsApplicationMixin6(AbstractSidebarTab) {
     return Class;
   }
 }
-// scripts/ui/media-browser.mjs
-var { HandlebarsApplicationMixin: HandlebarsApplicationMixin7, ApplicationV2: ApplicationV27, DialogV2: DialogV22 } = foundry.applications.api;
-var { implementation: FilePicker } = foundry.applications.apps.FilePicker;
-var { implementation: DragDrop } = foundry.applications.ux.DragDrop;
-var { SearchFilter } = foundry.applications.ux;
-var { isSubclass: isSubclass4, escapeHTML, deepClone } = foundry.utils;
-
-class MediaBrowser extends HandlebarsApplicationMixin7(ApplicationV27) {
-  constructor(options = {}) {
-    super(options);
-    if (MediaBrowser._instance)
-      return MediaBrowser._instance;
-    MediaBrowser._instance = this;
-    this._restoreRememberedState();
-  }
-  target = this.constructor.LAST_STATE.target;
-  displayNames = this.constructor.LAST_STATE.displayNames;
-  sidebarExpanded = this.constructor.LAST_STATE.sidebarExpanded;
-  sidebarWidth = this.constructor.LAST_STATE.sidebarWidth;
-  layouts = {
-    1: 1,
-    2: 2,
-    3: 3,
-    4: 4,
-    5: 5
-  };
-  layout = this.constructor.LAST_STATE.layout;
-  nodes = new Map;
-  selectedFolders = new Set(this.constructor.LAST_STATE.selectedFolders);
-  folderFilterActive = this.constructor.LAST_STATE.folderFilterActive;
-  static DEFAULT_OPTIONS = {
-    id: "shm-media-browser",
-    window: {
-      title: "share-media.ui.browser.label",
-      get icon() {
-        return `fa ${CONFIG.shareMedia.CONST.ICONS.mediaBrowser}`;
-      },
-      resizable: true
-    },
-    position: { height: 550 },
-    actions: {
-      backTraverse: MediaBrowser.#onBackTraverse,
-      createDirectory: MediaBrowser.#onCreateDirectory,
-      toggleSidebar: MediaBrowser.#onToggleSidebar,
-      toggleDir: MediaBrowser.#onToggleDir,
-      toggleFolderSelection: MediaBrowser.#onToggleFolderSelection,
-      toggleFolderFilter: MediaBrowser.#onToggleFolderFilter,
-      showMedia: MediaBrowser.#onShowMedia,
-      toggleNames: MediaBrowser.#onToggleNames,
-      toggleFavorites: MediaBrowser.#onToggleFavorites,
-      goToFavorite: MediaBrowser.#onGoToFavorite,
-      setFavorite: MediaBrowser.#onSetFavorite,
-      removeFavorite: MediaBrowser.#onRemoveFavorite
-    }
-  };
-  static PARTS = {
-    header: { template: "modules/totm/templates/ui/browser-header.hbs" },
-    sidebar: {
-      template: "modules/totm/templates/ui/browser-sidebar.hbs",
-      scrollable: [""]
-    },
-    body: {
-      template: "modules/totm/templates/ui/browser-body.hbs",
-      scrollable: [""]
-    }
-  };
-  static MEDIA_EXTENSIONS = [
-    ...Object.keys(CONST.IMAGE_FILE_EXTENSIONS),
-    ...Object.keys(CONST.VIDEO_FILE_EXTENSIONS)
-  ].map((ext) => `.${ext}`);
-  static LAST_STATE = {
-    target: "",
-    sidebarExpanded: true,
-    sidebarWidth: null,
-    position: null,
-    displayNames: false,
-    layout: 2,
-    selectedFolders: [],
-    folderFilterActive: false
-  };
-  static SCROLLBAR_WIDTH = null;
-  static _instance = null;
-  static _openedFromSceneControl = false;
-  static _returnSceneControl = null;
-  #search = new SearchFilter({
-    inputSelector: "input[name=filter]",
-    contentSelector: "section.body",
-    callback: this._onSearchFilter.bind(this)
-  });
-  #dragCounter = 0;
-  #favoritesListener = null;
-  #sidebarResizeMoveListener = null;
-  #sidebarResizeUpListener = null;
-  _restoreRememberedState() {
-    const keys = CONFIG.shareMedia.CONST.MODULE_SETTINGS;
-    if (!game.settings.get("totm", keys.rememberMediaBrowserChanges))
-      return;
-    const stored = game.settings.get("totm", keys.mediaBrowserState) ?? {};
-    const state = this.constructor.LAST_STATE;
-    if (typeof stored.displayNames === "boolean")
-      state.displayNames = stored.displayNames;
-    if (Number.isInteger(stored.layout) && this.layouts[stored.layout])
-      state.layout = stored.layout;
-    if (typeof stored.sidebarExpanded === "boolean")
-      state.sidebarExpanded = stored.sidebarExpanded;
-    if (Number.isFinite(stored.sidebarWidth))
-      state.sidebarWidth = Math.max(120, Math.min(600, stored.sidebarWidth));
-    if (stored.position && typeof stored.position === "object")
-      state.position = stored.position;
-    if (Array.isArray(stored.selectedFolders))
-      state.selectedFolders = stored.selectedFolders.filter((path) => typeof path === "string");
-    if (typeof stored.folderFilterActive === "boolean")
-      state.folderFilterActive = stored.folderFilterActive;
-    this.displayNames = state.displayNames;
-    this.layout = state.layout;
-    this.sidebarExpanded = state.sidebarExpanded;
-    this.sidebarWidth = state.sidebarWidth;
-    this.selectedFolders = new Set(state.selectedFolders);
-    this.folderFilterActive = state.folderFilterActive;
-  }
-  async _persistRememberedState() {
-    const keys = CONFIG.shareMedia.CONST.MODULE_SETTINGS;
-    if (!game.settings.get("totm", keys.rememberMediaBrowserChanges))
-      return;
-    const state = {
-      displayNames: this.displayNames,
-      layout: this.layout,
-      sidebarExpanded: this.sidebarExpanded,
-      sidebarWidth: this.sidebarWidth,
-      selectedFolders: [...this.selectedFolders],
-      folderFilterActive: this.folderFilterActive,
-      position: this.constructor.LAST_STATE.position
-    };
-    await game.settings.set("totm", keys.mediaBrowserState, state);
-  }
-  _applySidebarWidth() {
-    if (!this.element || !Number.isFinite(this.sidebarWidth))
-      return;
-    this.element.style.setProperty("--shm-sidebar-width", `${this.sidebarWidth}px`);
-  }
-  _initializeSidebarResizer() {
-    if (!this.element || this.element.querySelector(".sidebar-resizer"))
-      return;
-    const content = this.element.querySelector(".window-content");
-    if (!content)
-      return;
-    const handle = document.createElement("div");
-    handle.className = "sidebar-resizer";
-    handle.setAttribute("role", "separator");
-    handle.setAttribute("aria-orientation", "vertical");
-    handle.dataset.tooltip = "Resize directory panel";
-    handle.addEventListener("pointerdown", (event) => this._startSidebarResize(event));
-    content.append(handle);
-  }
-  _startSidebarResize(event) {
-    if (!this.sidebarExpanded || event.button !== 0)
-      return;
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = Number.isFinite(this.sidebarWidth) ? this.sidebarWidth : 192;
-    this.element.classList.add("resizing-sidebar");
-    this.#sidebarResizeMoveListener = (moveEvent) => {
-      const nextWidth = Math.round(Math.max(120, Math.min(600, startWidth + moveEvent.clientX - startX)));
-      if (nextWidth === this.sidebarWidth)
-        return;
-      this.sidebarWidth = nextWidth;
-      this.constructor.LAST_STATE.sidebarWidth = nextWidth;
-      this._applySidebarWidth();
-      const width = this.calculateBrowserWidth(this.layout);
-      this.setPosition({ width });
-      this.element.style.setProperty("--shm-browser-width", `${width}px`);
-    };
-    this.#sidebarResizeUpListener = async () => {
-      document.removeEventListener("pointermove", this.#sidebarResizeMoveListener);
-      document.removeEventListener("pointerup", this.#sidebarResizeUpListener);
-      this.#sidebarResizeMoveListener = null;
-      this.#sidebarResizeUpListener = null;
-      this.element?.classList.remove("resizing-sidebar");
-      await this._persistRememberedState();
-    };
-    document.addEventListener("pointermove", this.#sidebarResizeMoveListener);
-    document.addEventListener("pointerup", this.#sidebarResizeUpListener, { once: true });
-  }
-  _stopSidebarResize() {
-    if (this.#sidebarResizeMoveListener)
-      document.removeEventListener("pointermove", this.#sidebarResizeMoveListener);
-    if (this.#sidebarResizeUpListener)
-      document.removeEventListener("pointerup", this.#sidebarResizeUpListener);
-    this.#sidebarResizeMoveListener = null;
-    this.#sidebarResizeUpListener = null;
-    this.element?.classList.remove("resizing-sidebar");
-  }
-  get canCreateFolder() {
-    if (["worlds", "systems", "modules"].includes(this.target))
-      return false;
-    for (const [pkg, path] of [
-      [game.world, "worlds/"],
-      [game.system, "systems/"]
-    ]) {
-      if (pkg && this.target.startsWith(path)) {
-        const [, id] = this.target.split("/");
-        if (id !== pkg.id)
-          return false;
-      }
-    }
-    if (this.target.startsWith("systems/") || this.target.startsWith("modules/")) {
-      const [type, id] = this.target.split("/");
-      const pkg = type === "systems" ? game.system ?? game.systems?.get(id) : game.modules.get(id);
-      if (!pkg?.flags.canUpload)
-        return false;
-    }
-    return game.user?.can("FILES_UPLOAD") !== false;
-  }
-  get canUpload() {
-    if (!this.canCreateFolder)
-      return false;
-    return this.target !== "";
-  }
-  async browse(target) {
-    const options = { extensions: this.constructor.MEDIA_EXTENSIONS };
-    const result = await FilePicker.browse("data", target, options).catch((error) => {
-      ui.notifications.warn(error);
-      return FilePicker.browse("data", "", options);
-    });
-    return this.#updateNode(result);
-  }
-  #updateNode(result) {
-    const lang = game.i18n.lang;
-    const getName = (p) => decodeURIComponent(p.slice(p.lastIndexOf("/") + 1)) || "root";
-    const node = this.nodes.get(result.target) ?? {
-      path: result.target,
-      name: getName(result.target),
-      depth: result.target.split("/").length - 1,
-      expanded: false,
-      children: null,
-      files: null
-    };
-    const files = new Array(result.files.length);
-    for (let i = 0;i < result.files.length; i++) {
-      const file = result.files[i];
-      files[i] = {
-        name: getName(file),
-        url: file,
-        isVideo: game.modules.shareMedia.utils.isVideo(file)
-      };
-    }
-    files.sort((a, b) => a.name.localeCompare(b.name, lang));
-    node.files = files;
-    const children = new Array(result.dirs.length);
-    for (let i = 0;i < result.dirs.length; i++) {
-      const dir = result.dirs[i];
-      let child = this.nodes.get(dir);
-      if (!child) {
-        child = {
-          path: dir,
-          name: getName(dir),
-          depth: dir.split("/").length - 1,
-          expanded: false,
-          children: null,
-          files: null
-        };
-        this.nodes.set(dir, child);
-      }
-      children[i] = child;
-    }
-    children.sort((a, b) => a.name.localeCompare(b.name, lang));
-    node.children = children;
-    this.nodes.set(result.target, node);
-    return node;
-  }
-  _getSidebarRoots() {
-    const roots = this.nodes.get("")?.children ?? [];
-    const prepare = (node, filtered = false) => {
-      const selected = this.selectedFolders.has(node.path);
-      const children = (node.children ?? []).map((child) => prepare(child, filtered)).filter(Boolean);
-      if (filtered && !selected && !children.length)
-        return null;
-      return {
-        ...node,
-        selected,
-        filterContext: filtered && !selected,
-        expanded: filtered ? children.length > 0 || node.expanded : node.expanded,
-        children
-      };
-    };
-    return roots.map((node) => prepare(node, this.folderFilterActive)).filter(Boolean);
-  }
-  static openFromSceneControl() {
-    const activeLayerName = game.canvas?.activeLayer?.options?.name ?? game.canvas?.activeLayer?.name ?? null;
-    if (activeLayerName && activeLayerName !== "shm-media-layer")
-      this._returnSceneControl = activeLayerName;
-    this._openedFromSceneControl = true;
-    game.canvas?.["shm-media-layer"]?.activate();
-    const browser = this._instance ?? new this();
-    return browser.render({ force: true });
-  }
-  async toggleDir(path) {
-    const node = this.nodes.get(path);
-    if (path === this.target) {
-      node.expanded = !node.expanded;
-      return this.render({ parts: ["sidebar"] });
-    }
-    if (this.target && !this.target.startsWith(`${path}/`)) {
-      const parentPath = path.split("/").slice(0, -1).join("/");
-      const parentNode = this.nodes.get(parentPath);
-      for (const child of parentNode.children) {
-        if (child.expanded)
-          child.expanded = false;
-      }
-    }
-    if (this.target && !this.target.startsWith(path.split("/").at(0))) {
-      const targetRootNode = this.nodes.get(this.target.split("/").at(0));
-      targetRootNode.expanded = false;
-    }
-    if (node?.files === null)
-      await this.browse(path);
-    if (!node)
-      return ui.notifications.warn(`Error: Directory ${path} does not exist or is not accessible in this storage location`);
-    node.expanded = true;
-    this.target = path;
-    this.constructor.LAST_STATE.target = path;
-    return this.render(["sidebar", "body"]);
-  }
-  async _prepareContext(options) {
-    if (options.isFirstRender) {
-      await this.browse("");
-      if (this.target) {
-        const segments = this.target.split("/");
-        let toPath = "";
-        for (const segment of segments) {
-          toPath = toPath ? `${toPath}/${segment}` : segment;
-          const node = await this.browse(toPath);
-          if (node)
-            node.expanded = true;
-        }
-      }
-    }
-    const favoritePaths = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaBrowserFavorites);
-    const favorites = Object.fromEntries(Object.entries(favoritePaths).map(([key, value]) => {
-      return [key, { ...value, path: value.path.replace(/\/$/, "") }];
-    }));
-    return {
-      ...await super._prepareContext(options),
-      icons: CONFIG.shareMedia.CONST.ICONS,
-      canGoBack: this.target !== "",
-      canCreateFolder: this.canCreateFolder,
-      canUpload: this.canUpload,
-      favorites,
-      roots: this._getSidebarRoots(),
-      target: this.target,
-      files: this.nodes.get(this.target).files,
-      displayNames: this.displayNames,
-      folderFilterActive: this.folderFilterActive,
-      selectedFolderCount: this.selectedFolders.size,
-      layout: this.layout,
-      layouts: this.layouts
-    };
-  }
-  _attachFrameListeners() {
-    super._attachFrameListeners();
-    this.#favoritesListener = (event) => {
-      if (!this.element.querySelector(".favorites-wrapper").contains(event.target)) {
-        this.element.querySelector(".favorites-list").classList.remove("open");
-      }
-    };
-    document.addEventListener("click", this.#favoritesListener);
-    new DragDrop({
-      dropSelector: ".window-content",
-      callbacks: {
-        dragenter: this.#onDragEnter.bind(this),
-        dragleave: this.#onDragLeave.bind(this),
-        drop: this.#onDrop.bind(this)
-      }
-    }).bind(this.element);
-  }
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    if (!Number.isFinite(this.sidebarWidth)) {
-      const raw = getComputedStyle(this.element).getPropertyValue("--shm-sidebar-width").trim();
-      const fontSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("font-size"));
-      this.sidebarWidth = raw.endsWith("rem") ? parseFloat(raw) * fontSize : parseFloat(raw);
-      if (!Number.isFinite(this.sidebarWidth))
-        this.sidebarWidth = 192;
-      this.constructor.LAST_STATE.sidebarWidth = this.sidebarWidth;
-    }
-    this._applySidebarWidth();
-    if (this.constructor.LAST_STATE.position)
-      this.setPosition(this.constructor.LAST_STATE.position);
-    else
-      this.setPosition({ width: this.calculateBrowserWidth() });
-    this.element.classList.toggle("collapsed", !this.sidebarExpanded);
-    const width = this.calculateBrowserWidth(this.layout);
-    this.setPosition({ width });
-    this.element.style.setProperty("--shm-browser-width", `${width}px`);
-    this._initializeSidebarResizer();
-  }
-  async _onRender(context, options) {
-    await super._onRender(context, options);
-    this.#search.bind(this.element);
-    if (options.parts.includes("header")) {
-      this.element.querySelector("select").addEventListener("change", MediaBrowser.#onChangeLayout.bind(this));
-    }
-  }
-  async _preClose(options) {
-    await super._preClose(options);
-    const { top, left, height } = this.position;
-    this.constructor.LAST_STATE.position = {
-      top,
-      left,
-      width: this.calculateBrowserWidth(this.layout),
-      height
-    };
-    await this._persistRememberedState();
-  }
-  _onClose(options) {
-    super._onClose(options);
-    this._stopSidebarResize();
-    document.removeEventListener("click", this.#favoritesListener);
-    this.#favoritesListener = null;
-    this.nodes.clear();
-    if (MediaBrowser._instance === this)
-      MediaBrowser._instance = null;
-    if (MediaBrowser._openedFromSceneControl) {
-      MediaBrowser._openedFromSceneControl = false;
-      const controls = ui.controls;
-      const fallback = MediaBrowser._returnSceneControl;
-      MediaBrowser._returnSceneControl = null;
-      if (controls?.control?.name === "shm-media-layer" && fallback && controls.controls?.[fallback])
-        void controls.activate({ control: fallback });
-    }
-  }
-  _tearDown(options) {
-    super._tearDown(options);
-    this.#search.unbind();
-  }
-  static async#onBackTraverse(_event, _target) {
-    const path = this.target.replace(/\/$/, "").split("/").slice(0, -1).join("/");
-    await await this.toggleDir(path);
-  }
-  static async#onToggleSidebar(_event, _target) {
-    const button = this.element.querySelector(".collapse-toggle");
-    this.sidebarExpanded = !this.sidebarExpanded;
-    this.constructor.LAST_STATE.sidebarExpanded = this.sidebarExpanded;
-    const width = this.calculateBrowserWidth(this.layout);
-    this.setPosition({ width });
-    this.element.style.setProperty("--shm-browser-width", `${width}px`);
-    this.element.classList.toggle("collapsed", !this.sidebarExpanded);
-    button.dataset.tooltip = this.sidebarExpanded ? "Collapse" : "Expand";
-    button.classList.toggle(CONFIG.shareMedia.CONST.ICONS.collapseOff, !this.sidebarExpanded);
-    button.classList.toggle(CONFIG.shareMedia.CONST.ICONS.collapseOn, this.sidebarExpanded);
-    game.tooltip.activate(button);
-    await this._persistRememberedState();
-  }
-  static async#onToggleDir(_event, target) {
-    const path = target.dataset.path;
-    return this.toggleDir(path);
-  }
-  static async#onToggleFolderSelection(_event, target) {
-    const path = target.dataset.path;
-    if (!path)
-      return;
-    if (target.checked)
-      this.selectedFolders.add(path);
-    else
-      this.selectedFolders.delete(path);
-    this.constructor.LAST_STATE.selectedFolders = [...this.selectedFolders];
-    await this.render({ parts: ["sidebar"] });
-    await this._persistRememberedState();
-  }
-  static async#onToggleFolderFilter(_event, target) {
-    this.folderFilterActive = !this.folderFilterActive;
-    this.constructor.LAST_STATE.folderFilterActive = this.folderFilterActive;
-    target.classList.toggle("active", this.folderFilterActive);
-    target.setAttribute("aria-pressed", String(this.folderFilterActive));
-    await this.render({ parts: ["sidebar"] });
-    await this._persistRememberedState();
-  }
-  static async#onCreateDirectory(_event, _target) {
-    const labelText = _loc("FILES.DirectoryName.Label");
-    const placeholder = _loc("FILES.DirectoryName.Placeholder");
-    const content = `
-      <div class="form-group">
-        <label for="create-directory-name">${labelText}</label>
-        <div class="form-fields">
-          <input id="create-directory-name" type="text" name="dirname" placeholder="${escapeHTML(placeholder)}" required autofocus>
-        </div>
-      </div>
-    `;
-    return DialogV22.confirm({
-      id: "create-directory",
-      window: {
-        title: "FILES.CreateSubfolder",
-        icon: `fa ${CONFIG.shareMedia.CONST.ICONS.folderCreate}`
-      },
-      content,
-      yes: {
-        label: "CONTROLS.CommonCreate",
-        default: true,
-        callback: async (event) => {
-          const dirname = event.currentTarget.querySelector("input").value?.trim() || placeholder;
-          const path = [this.target, dirname].filterJoin("/");
-          const encodedPath = [this.target, encodeURIComponent(dirname)].filterJoin("/");
-          try {
-            await FilePicker.createDirectory("data", path);
-            await this.browse(this.target);
-            await this.toggleDir(encodedPath);
-          } catch (err) {
-            ui.notifications.error(err.message);
-          }
-        }
-      },
-      no: { label: "COMMON.Cancel" }
-    });
-  }
-  static async#onToggleNames(_event, _target) {
-    this.displayNames = !this.displayNames;
-    this.constructor.LAST_STATE.displayNames = this.displayNames;
-    await this.render({ parts: ["header", "body"] });
-    await this._persistRememberedState();
-  }
-  static async#onToggleFavorites(_event, _target) {
-    this.element.querySelector(".favorites-list").classList.toggle("open");
-  }
-  static async#onGoToFavorite(_event, target) {
-    const path = target.dataset.path ?? this.target;
-    if (this.target === path) {
-      MediaBrowser.#onToggleFavorites.call(this);
-      return;
-    }
-    const segments = path.split("/");
-    let toPath = "";
-    for (const segment of segments) {
-      toPath = toPath ? `${toPath}/${segment}` : segment;
-      let node = this.nodes.get(toPath);
-      if (node?.files === null)
-        node = await this.browse(toPath);
-      if (node)
-        node.expanded = true;
-    }
-    await this.toggleDir(path);
-  }
-  static async#onSetFavorite(_event, target) {
-    const source = "data";
-    const path = `${target.dataset.path || this.target}/`.replace(/\/+$/, "/");
-    const favoritePaths = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaBrowserFavorites);
-    const favorites = deepClone(favoritePaths);
-    if (`${source}-${path}` in favorites) {
-      ui.notifications.info("FILES.AlreadyFavorited", { format: { path } });
-      return;
-    }
-    const label = path === "/" ? "root" : path.split("/").at(-2);
-    favorites[`${source}-${path}`] = { source, path, label };
-    await game.modules.shareMedia.settings.set(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaBrowserFavorites, favorites);
-    await this.render({ parts: ["header"] });
-  }
-  static async#onRemoveFavorite(_event, target) {
-    const source = "data";
-    let path = target.dataset.path || this.target;
-    path = path.endsWith("/") ? path : `${path}/`;
-    const favoritePaths = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaBrowserFavorites);
-    const favorites = deepClone(favoritePaths);
-    delete favorites[`${source}-${path}`];
-    await game.modules.shareMedia.settings.set(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaBrowserFavorites, favorites);
-    await this.render({ parts: ["header"] });
-  }
-  static async#onChangeLayout(event) {
-    const target = event.target;
-    const value = this.layouts[target.value];
-    if (!value)
-      return;
-    const width = this.calculateBrowserWidth(value);
-    this.setPosition({ width });
-    this.element.style.setProperty("--shm-browser-width", `${width}px`);
-    this.layout = value;
-    this.constructor.LAST_STATE.layout = value;
-    await this._persistRememberedState();
-  }
-  static async#onShowMedia(_event, target) {
-    const { url } = target.dataset ?? {};
-    if (!url)
-      return;
-    const mode = CONFIG.shareMedia.CONST.LAYERS_MODES.popout;
-    const settings2 = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaSettings);
-    const optionsSettings = game.modules.shareMedia.utils.getMediaSettings(url, mode, settings2);
-    const layer = new game.modules.shareMedia.layers[mode]({
-      src: url,
-      ...optionsSettings
-    });
-    await layer.render({ force: true });
-  }
-  _onSearchFilter(_event, _query, rgx, html) {
-    const mediaList = html.querySelector(".media-list");
-    if (!mediaList)
-      return;
-    mediaList.classList.add("filtering");
-    for (const item of mediaList.querySelectorAll(".media-item")) {
-      const match = SearchFilter.testQuery(rgx, item.dataset.name);
-      item.style.display = !match ? "none" : "";
-    }
-    mediaList.classList.remove("filtering");
-  }
-  #onDragEnter(_event) {
-    if (!this.canUpload)
-      return;
-    if (++this.#dragCounter !== 1)
-      return;
-    this.element.classList.add("drag-over");
-  }
-  #onDragLeave(_event) {
-    if (!this.canUpload)
-      return;
-    if (--this.#dragCounter !== 0)
-      return;
-    this.element.classList.remove("drag-over");
-  }
-  async#onDrop(event) {
-    if (!this.canUpload)
-      return;
-    this.#dragCounter = 0;
-    this.element.classList.remove("drag-over");
-    const files = [...event.dataTransfer.files || []];
-    if (!files.length)
-      return;
-    const validFiles = files.map((file) => {
-      const name = file.name.toLowerCase();
-      try {
-        this.#validateExtension(name);
-        const shouldConvert = /^(image\/png|image\/jpe?g|image\/bmp|image\/tiff)$/i.test(file.type);
-        return { file, shouldConvert };
-      } catch (err) {
-        ui.notifications.error(err, { console: true });
-        return null;
-      }
-    }).filter(Boolean);
-    if (!validFiles.length)
-      return;
-    const hasConvertible = validFiles.some((file) => file.shouldConvert);
-    let quality = 90;
-    if (hasConvertible) {
-      try {
-        quality = await DialogV22.prompt({
-          window: {
-            title: "share-media.ui.browser.convert.label",
-            icon: `fa ${CONFIG.shareMedia.CONST.ICONS.convertFile}`
-          },
-          content: `
-            <span>${_loc("share-media.ui.browser.convert.description")}</span>
-            <div class="form-fields">
-              <range-picker name="quality" value="90" min="10" max="100" step="5">
-                <input type="range" min="10" max="100" step="5">
-                <input type="number" min="10" max="100" step="5">
-              </range-picker>
-            </div>
-          `,
-          ok: {
-            label: "share-media.base.validate",
-            callback: (_event, button, _dialog) => button.form.elements.quality.valueAsNumber
-          }
-        });
-      } catch {
-        return;
-      }
-      if (!quality)
-        return;
-    }
-    const processFile = async ({ file, shouldConvert }) => {
-      const uploadFile = shouldConvert ? await this.#convertImageToWebp(file, quality) : file;
-      return FilePicker.upload("data", decodeURIComponent(this.target), uploadFile);
-    };
-    const batchSize = 3;
-    for (let i = 0;i < validFiles.length; i += batchSize) {
-      const batch = validFiles.slice(i, i + batchSize);
-      await Promise.allSettled(batch.map((file) => processFile(file)));
-    }
-    await this.browse(this.target);
-    await this.render({ parts: ["body"] });
-  }
-  #validateExtension(name) {
-    const ext = `.${name.split(".").pop()}`;
-    const allowedExtensions = Array.from(this.constructor.MEDIA_EXTENSIONS);
-    if (!allowedExtensions.includes(ext)) {
-      const msg = _loc("FILES.ErrorDisallowedExtension", {
-        name,
-        ext,
-        allowed: allowedExtensions.join(" ")
-      });
-      throw new Error(msg);
-    }
-  }
-  async#convertImageToWebp(file, quality = 90) {
-    const bitmap = await createImageBitmap(file);
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bitmap, 0, 0);
-    const blob = await canvas.convertToBlob({
-      type: "image/webp",
-      quality: quality / 100
-    });
-    bitmap.close?.();
-    const webpName = file.name.replace(/\.[^.]+$/, "") + ".webp";
-    return new File([blob], webpName, { type: "image/webp" });
-  }
-  calculateBrowserWidth(columns = 2) {
-    const scrollbarWidth = this.getScrollbarWidth();
-    const fontSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("font-size"));
-    const styles = getComputedStyle(this.element);
-    const getValue = (styles2, property) => {
-      return parseFloat(styles2.getPropertyValue(property)) * fontSize;
-    };
-    const sidebarExpandedWidth = Number.isFinite(this.sidebarWidth) ? this.sidebarWidth : getValue(styles, "--shm-sidebar-width");
-    const bodyColumnWidth = getValue(styles, "--shm-body-col-min");
-    const bodyGapWidth = getValue(styles, "--shm-body-gap");
-    return (this.sidebarExpanded ? sidebarExpandedWidth : 0) + bodyGapWidth + columns * bodyColumnWidth + (columns - 1) * bodyGapWidth + scrollbarWidth + 2;
-  }
-  getScrollbarWidth() {
-    if (this.constructor.SCROLLBAR_WIDTH)
-      return this.constructor.SCROLLBAR_WIDTH;
-    const outer = document.createElement("div");
-    outer.style.cssText = `
-      visibility: hidden;
-      overflow: scroll;
-      position: absolute;
-      top: -9999px;
-    `;
-    document.body.appendChild(outer);
-    const inner = document.createElement("div");
-    outer.appendChild(inner);
-    const scrollbarWidth = outer.offsetWidth - inner.offsetWidth;
-    outer.remove();
-    this.constructor.SCROLLBAR_WIDTH = scrollbarWidth;
-    return scrollbarWidth;
-  }
-  static get implementation() {
-    let Class = CONFIG.shareMedia.ui.MediaBrowser;
-    if (!isSubclass4(Class, MediaBrowser)) {
-      console.warn("Configured MediaBrowser override must be a subclass of MediaBrowser.");
-      Class = MediaBrowser;
-    }
-    return Class;
-  }
-}
+const MediaBrowser = browserClass();
 
 // scripts/ui/_module.mjs
 var registerMediaSidebar = async () => {
@@ -2302,7 +1576,8 @@ var registerMediaSidebar = async () => {
   const blacklistSettings = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.blacklistSettings);
   const { Collection: Collection3 } = foundry.utils;
   game["shm-media-collection"] = new Collection3(Object.entries(game.settings.get("totm", CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaHistory)));
-  if (mediaSidebarSettings.enabled && !blacklistSettings.includes(game.userId)) {
+  const tabVisible = game.settings.get("totm", game.user?.isGM?"showHistoryGM":"showHistoryPlayers");
+  if (tabVisible && mediaSidebarSettings.enabled && !blacklistSettings.includes(game.userId)) {
     CONFIG.ui.sidebar.TABS = Object.entries(CONFIG.ui.sidebar.TABS).reduce((acc, [tabName, obj]) => {
       if (tabName === "settings") {
         acc["shm-media-sidebar"] = {
@@ -4738,6 +4013,7 @@ Hooks.once("setup", () => {
 Hooks.once("ready", async () => {
   if (game.modules.get("share-media")?.active) return;
   const module = game.modules.shareMedia;
+  installNativeShare();
   await runMigrations();
   Hooks.callAll("shareMedia.ready", module);
 });

@@ -6,19 +6,19 @@
     },
     "ui.actions": {
       "popoutAll": {
-        "label": "Popout",
+        "label": "Окно для всех",
         "description": "Share media in a window"
       },
       "popoutSelection": {
-        "label": "Popout &rarr; specific users",
+        "label": "Окно для выбранных игроков",
         "description": "Select specific users to share with"
       },
       "fullscreenAll": {
-        "label": "Fullscreen",
+        "label": "Во весь экран для всех",
         "description": "Share media in fullscreen"
       },
       "fullscreenSelection": {
-        "label": "Fullscreen &rarr; specific users",
+        "label": "Во весь экран для выбранных игроков",
         "description": "Select specific users to share with"
       },
       "chatAll": {
@@ -30,11 +30,11 @@
         "description": "Показать портрет выбранным пользователям"
       },
       "sceneFit": {
-        "label": "Scene",
+        "label": "Вписать в область",
         "description": "Share media to the current scene (fit)"
       },
       "sceneFill": {
-        "label": "Scene &rarr; fill",
+        "label": "Заполнить область",
         "description": "Share media to the current scene (fill)"
       }
     },
@@ -47,28 +47,28 @@
         "video": "Video"
       },
       "darkness": {
-        "label": "Darkness",
+        "label": "Освещение сцены",
         "description": "Apply darkness based on scene lighting"
       },
       "immersive": {
-        "label": "Immersive",
+        "label": "Скрыть интерфейс",
         "description": "Hide FoundryVTT UI controls"
       },
       "controls": {
-        "label": "Controls",
+        "label": "Управление у игроков",
         "description": "Show fullscreen controls to players"
       },
       "loop": {
-        "label": "Loop",
+        "label": "Повторять",
         "description": "Loop video playback"
       },
       "mute": {
-        "label": "Mute",
+        "label": "Без звука",
         "description": "Mute audio"
       }
     },
     "ui.sidebar": {
-      "label": "Media History",
+      "label": "История показов",
       "loading": "Loading previous media",
       "header": {
         "link": {
@@ -85,7 +85,7 @@
       }
     },
     "ui.browser": {
-      "label": "Media Browser",
+      "label": "TOTM · Обзор изображений и видео",
       "empty": "No media available. Please navigate to another folder.",
       "upload.label": "Drag and drop files into this window",
       "fileNames.label": "Toggle file names",
@@ -237,6 +237,60 @@
     "actorPortrait": {
       "popout": "Показать Popout всем",
       "portrait": "Показать Portrait всем"
+    },
+    "browser": {
+      "data": "Данные пользователя",
+      "public": "Данные программы",
+      "fold": "Свернуть верхнюю панель",
+      "unfold": "Развернуть верхнюю панель",
+      "folders": "Папки",
+      "up": "На уровень выше",
+      "path": "Путь к папке",
+      "newDir": "Создать папку",
+      "refresh": "Обновить содержимое папок",
+      "collapse": "Свернуть все папки",
+      "edit": "Редактировать закладки",
+      "thumb": "Эскизы",
+      "tiles": "Плитка",
+      "images": "Изображения",
+      "remove": "Удалить закладку",
+      "add": "Добавить в закладки",
+      "clear": "Очистить историю",
+      "confirmClear": "Очистить историю показов у всех участников? Файлы сохранятся.",
+      "history": "История",
+      "mode": "Режим отображения",
+      "rename": "Переименовать закладку",
+      "go": "Открыть папку",
+      "resize": "Изменить высоту",
+      "popout": "Показать всем в окне",
+      "fullscreen": "Во весь экран",
+      "chat": "Показать портрет",
+      "scene": "Вписать в область сцены",
+      "settings": "Настройки показа",
+      "selection": "Выбрать игроков",
+      "fill": "Заполнить область",
+      "noPlayers": "Не показывалось игрокам",
+      "video": "Видео",
+      "search": "Фильтр результатов",
+      "searchHint": "Поиск в раскрытых папках и подпапках",
+      "loading": "Загрузка…",
+      "emptySearch": "Совпадений нет",
+      "empty": "Нет файлов",
+      "incomplete": "Часть папок недоступна",
+      "missing": "Папка недоступна",
+      "invalid": "Недопустимое имя папки",
+      "private": "Доступ к папке",
+      "makeVisible": "Разрешить игрокам видеть папку",
+      "makePrivate": "Скрыть папку от игроков",
+      "deleteMedia": "Удалить из истории",
+      "nativeToPopout": "Показывать изображения игрокам через TOTM Popout",
+      "nativeToPopoutHint": "Команда «Показать игрокам» в окне изображения откроет общее окно TOTM для всех разрешённых участников. Локальный просмотр сохранится.",
+      "showHistoryGM": "Вкладка истории в боковой панели мастера",
+      "showHistoryGMHint": "Управляет вкладкой Foundry. Выдвижная история в медиатеке доступна отдельно.",
+      "showHistoryPlayers": "Вкладка истории в боковой панели игроков",
+      "showHistoryPlayersHint": "Действует с учётом общих ограничений доступа к истории.",
+      "remember": "Запоминать состояние медиатеки",
+      "rememberHint": "Сохраняет положение и высоту окна, режимы просмотра, источник, раскрытые папки, прокрутку и сворачивание панели. Закладки сохраняются всегда."
     }
   }
 }

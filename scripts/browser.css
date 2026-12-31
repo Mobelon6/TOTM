@@ -1,0 +1,132 @@
+/* Keep the popout pictogram consistent with the SVG on Actor sheets. */
+.totm-window-icon::before {
+  content:"" !important; display:inline-block; box-sizing:border-box; width:1.04em;height:.79em;
+  border:1.6px solid currentColor; border-radius:2px; vertical-align:middle;
+}
+#shm-media-browser.totm-library:not(.minimized,.minimizing) {
+  min-width:0;min-height:0;max-width:calc(100vw - 8px);overflow:visible;
+}
+#shm-media-browser.totm-library .window-content {
+  display:flex; flex-flow:column nowrap; overflow:visible; padding:0; gap:0; min-height:0;
+}
+#shm-media-browser:is(.minimized,.minimizing) .tt-library {display:none}
+#shm-media-browser .tt-library {
+  --tt-base:var(--background-color, #100e19);
+  --tt-line:color-mix(in srgb,currentColor 20%,transparent);
+  --tt-wash:color-mix(in srgb,currentColor 7%,transparent);
+  --tt-accent:var(--color-warm-2,#db864b);
+  --tt-active:color-mix(in srgb,var(--tt-accent) 15%,transparent);
+  --tt-panel:#12111cf7;
+  --tt-cell:100px;
+  position:relative;display:flex;flex-direction:column;flex:1;min-height:0;
+  color:var(--color-text-primary,#eee5d9);font-size:var(--font-size-13,13px);
+  line-height:1.25;gap:0;overflow:visible;
+}
+body.theme-light #shm-media-browser .tt-library, #shm-media-browser.theme-light .tt-library {
+  --tt-panel:#f6f2eafb;--tt-accent:#983a12;
+}
+.tt-library {
+  & * {box-sizing:border-box}
+  & [hidden],&.tt-folded .tt-extra {display:none!important}
+  & button.tt-btn,& button.tt-preview {
+    position:relative; display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;
+    color:inherit;background:transparent;box-shadow:none;text-shadow:none;
+    padding:0;margin:0;min-width:0;min-height:0;width:30px;height:30px;line-height:1.1;
+    border:1px solid var(--tt-line);border-radius:4px;cursor:pointer;font:inherit;
+  }
+  & button.tt-btn i {font-size:14px;margin:0;pointer-events:none}
+  & button.tt-btn svg {width:17px;height:17px;flex:none;pointer-events:none}
+  & button.tt-btn:is(:hover,:focus-visible):enabled,& button.tt-preview:focus-visible {
+    outline:1px solid var(--tt-accent);outline-offset:-1px;background:var(--tt-wash);z-index:1;
+  }
+  & button.tt-btn[aria-pressed=true] {border-color:var(--tt-accent);background:var(--tt-active)}
+  & button.tt-btn:disabled {opacity:.4;cursor:default}
+  & button[data-cmd=edit][aria-pressed=false] i {font-weight:400}
+  & .tt-head {display:flex;flex-flow:column nowrap;gap:9px;min-height:0;max-height:58%;overflow:auto;flex:none;padding:0 14px 10px}
+  & .tt-tabs,& .tt-path,& .tt-search,& .tt-view,& .tt-group,& .tt-marks,& .tt-mark {display:flex;align-items:center;gap:6px}
+  & .tt-tabs {padding:0 10px;margin:0 -14px;border-bottom:1px solid var(--tt-line)}
+  & .tt-tabs button {flex:1;height:35px;font-weight:600;border:0;border-bottom:2px solid transparent;border-radius:0}
+  & .tt-tabs button[aria-pressed=true] {border-color:var(--tt-accent);background:linear-gradient(transparent,var(--tt-active))}
+  & .tt-path input,& .tt-search input {flex:1;min-width:0;height:30px;padding:0 8px;font-size:inherit}
+  & .tt-search>span {font-weight:600;flex:0 0 33%}
+  & .tt-view {flex:none;font-weight:600}
+  &.tt-folded .tt-head {padding-top:10px}
+  & .tt-view>span {margin-right:5px}
+  & .tt-group {gap:0}
+  & .tt-group button {border-radius:0}
+  & .tt-group button+button {margin-left:-1px}
+  & .tt-group button:first-child {border-radius:4px 0 0 4px}
+  & .tt-group button:last-child {border-radius:0 4px 4px 0}
+  & .tt-group button[aria-pressed=true] {z-index:1}
+  & .tt-space {flex:1}
+  & .tt-marks {flex-wrap:wrap;gap:4px;user-select:none;flex:none}
+  & .tt-marks:empty,& .tt-status:empty {display:none}
+  & .tt-mark {gap:0;max-width:100%;border-radius:4px;overflow:hidden;border:1px solid var(--tt-line);background:var(--tt-wash);touch-action:none}
+  & .tt-mark button {border:0;height:24px;width:auto;padding:0 7px;font-size:12px}
+  & .tt-mark button[data-cmd=go] {flex:1;max-width:215px}
+  & .tt-mark button span,& .tt-folder button span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & .tt-mark button[data-cmd=remove] {padding:0 5px}
+  & .tt-mark button[data-cmd=remove] i {font-size:11px}
+  & .tt-mark input {height:24px;min-width:0;width:150px;padding:0 5px}
+  & .tt-moving {opacity:.46}
+  & .tt-target {outline:2px solid var(--tt-accent)}
+  & .tt-tree,& .tt-hist {flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;overflow-anchor:none;scrollbar-gutter:stable;scrollbar-width:thin}
+  & .tt-tree {padding:0 6px 0 14px;margin-right:2px}
+  & .tt-folder,& .tt-files {margin-left:calc(12px * var(--level,0))}
+  & .tt-folder {display:flex;align-items:center;border:1px solid var(--tt-line);margin-top:-1px;position:relative}
+  & .tt-folder:first-child {margin-top:0}
+  & .tt-folder:before {content:"";position:absolute;left:calc(-1px - 12px * var(--level));width:calc(12px * var(--level));height:100%;background:repeating-linear-gradient(90deg,transparent 0 5px,var(--tt-line) 5px 6px,transparent 6px 12px)}
+  & .tt-folder button {border:none;border-radius:0}
+  & .tt-folder button[data-cmd=dir] {flex:1;justify-content:flex-start;padding:0 8px;gap:7px}
+  & .tt-folder button[data-cmd=dir][aria-pressed=true] {box-shadow:inset 2px 0 var(--tt-accent)}
+  & .tt-folder button[data-cmd=add] {font-size:16px}
+  & .tt-status,& .tt-empty {padding:8px 14px;opacity:.8;overflow-wrap:anywhere}
+  & .tt-files {display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tt-cell),1fr));margin-block:5px;border-left:1px solid var(--tt-line);border-top:1px solid var(--tt-line)}
+  & .tt-tile {position:relative;min-width:0;border-right:1px solid var(--tt-line);border-bottom:1px solid var(--tt-line)}
+  & .tt-tile:hover {background:var(--tt-wash)}
+  & button.tt-preview {display:flex;border:0;width:100%;height:100px;overflow:hidden;border-radius:0;gap:0}
+  & .tt-preview :is(img,video) {width:100%;height:100%;min-width:0;object-fit:contain;pointer-events:none;border:0;border-radius:0;margin:0}
+  & .tt-name {display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;padding:0 6px}
+  & .tt-broken .tt-name {display:block}
+  & .tt-play {position:absolute;right:5px;bottom:5px;color:white;text-shadow:0 1px 5px #000;pointer-events:none}
+  & [data-mode=images] .tt-files,& [data-mode=thumb] .tt-files {grid-template-columns:minmax(0,1fr)}
+  & [data-mode=images] button.tt-preview {height:200px;flex-direction:column-reverse;padding:6px;gap:5px}
+  & [data-mode=images] .tt-name {display:block;height:18px;flex:none}
+  & [data-mode=images] .tt-preview :is(img,video) {min-height:0;flex:1}
+  & [data-mode=thumb] button.tt-preview {height:64px;justify-content:flex-start;padding:7px}
+  & [data-mode=thumb] .tt-name {display:block;text-align:left;flex:1}
+  & [data-mode=thumb] .tt-preview :is(img,video) {flex:0 0 50px;width:50px;height:50px}
+  & [data-mode=thumb] .tt-play {right:auto;left:8px}
+  & [data-mode=thumb] .tt-tile:has(.tt-tools) .tt-name {padding-right:139px}
+  & .tt-grip {height:13px;display:grid;place-items:center;flex:none;cursor:ns-resize;touch-action:none}
+  & .tt-grip:before {content:"";width:48px;height:3px;border-radius:4px;background:currentColor;opacity:.4}
+  & .tt-grip:hover:before {opacity:1;background:var(--tt-accent)}
+  & .tt-tools {display:flex;position:absolute;left:2px;top:50%;transform:translateY(-50%);flex-direction:column;z-index:3;background:#0d0d16ed;color:#f5eee2;border-radius:4px;box-shadow:0 1px 5px #0006}
+  & .tt-tools button {border:0;width:20px;height:19px;border-radius:3px}
+  & .tt-tools button i {font-size:12px}
+  & .tt-tools button:hover {background:#785029!important}
+  & [data-mode=images] .tt-tools button,& [data-mode=thumb] .tt-tools button {height:27px;width:27px}
+  & [data-mode=thumb] .tt-tools {left:auto;right:5px;flex-direction:row}
+  & .tt-fly {position:absolute;z-index:12;display:grid;gap:5px;background:var(--tt-panel);border-radius:4px;padding:4px;box-shadow:0 3px 14px #0007;border:1px solid var(--tt-line)}
+  & .tt-fly button {width:auto;padding:0 7px}
+  & .tt-fly label {display:flex;align-items:center;gap:6px}
+  & .tt-fly.tt-pinned {padding:9px;max-height:70vh;overflow:auto}
+  & .tt-draw,& button[data-cmd=history] {position:absolute;right:100%;background:var(--tt-panel);box-shadow:0 4px 16px #0005;border:1px solid var(--tt-line);z-index:5}
+  & button[data-cmd=history] {height:auto;width:27px;transform:translateY(-50%);border-radius:5px 0 0 5px;padding:9px 0;z-index:6}
+  & button[data-cmd=history] span {writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-weight:600}
+  & .tt-draw {top:0;bottom:0;display:flex;flex-direction:column;width:340px;max-width:calc(100vw - 32px);padding:10px 8px;border-radius:6px 0 0 6px;gap:8px;animation:tt-slide .15s ease-out}
+  & .tt-draw .tt-view {gap:2px}
+  & .tt-draw .tt-view>span {font-size:12px}
+  &.tt-open button[data-cmd=history] {right:calc(100% + min(340px,100vw - 32px));background:var(--tt-panel)}
+  &.tt-flip :is(.tt-draw,button[data-cmd=history]) {right:auto;left:100%;border-radius:0 5px 5px 0}
+  &.tt-flip.tt-open button[data-cmd=history] {left:calc(100% + min(340px,100vw - 32px))}
+  &.tt-inset .tt-draw {left:0;right:auto;box-shadow:0 0 0 9999px #0002}
+  &.tt-inset button[data-cmd=history] {right:auto;left:0;top:auto!important;bottom:16px;transform:none}
+  &.tt-inset.tt-open button[data-cmd=history] {left:min(340px,100vw - 32px)}
+  & .tt-meta {display:flex;gap:5px;align-items:center;position:absolute;top:4px;right:5px;font-size:11px;color:#fff;z-index:2}
+  & .tt-meta :is(time,i) {padding:3px;background:#100e18c9;border-radius:3px}
+  & [data-mode=thumb] .tt-meta {top:auto;bottom:3px}
+  & [data-mode=thumb] .tt-name {margin-bottom:13px}
+}
+@keyframes tt-slide {from{opacity:.5;transform:translateX(10px)}}
+@media (prefers-reduced-motion:reduce){.tt-library .tt-draw{animation:none}}

@@ -2,10 +2,10 @@
   "id": "totm",
   "title": "TOTM",
   "description": "Standalone Share Media-derived module with popout/fullscreen presentation, visual-novel portraits, shared overlay tokens, and synchronized cursors and pings on shared images.",
-  "version": "3.14.3-totm.14",
+  "version": "3.15.0",
   "compatibility": {
     "minimum": "14.364",
-    "verified": "14.368",
+    "verified": "14.371",
     "maximum": "14"
   },
   "authors": [
@@ -19,7 +19,8 @@
   ],
   "styles": [
     "./share-media.css",
-    "./scripts/presentation.css"
+    "./scripts/presentation.css",
+    "./scripts/browser.css"
   ],
   "documentTypes": {
     "RegionBehavior": {
@@ -69,5 +70,5 @@
   "readme": "CUSTOM-README.md",
   "url": "https://github.com/Mobelon6/TOTM",
   "manifest": "https://github.com/Mobelon6/TOTM/releases/latest/download/module.json",
-  "download": "https://github.com/Mobelon6/TOTM/releases/download/v3.14.3-totm.14/totm.zip"
+  "download": "https://github.com/Mobelon6/TOTM/releases/download/v3.15.0/totm.zip"
 }
