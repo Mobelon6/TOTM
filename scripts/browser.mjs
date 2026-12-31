@@ -95,6 +95,7 @@ export class LibraryPanel{
     this.on(this.tree,'scroll',()=>{if(!this.input.value.trim()&&!this.restoring){this.branch.scroll=this.tree.scrollTop;this.save();}this.hideTools();},{passive:true});
     this.on(this.hist,'scroll',()=>this.hideTools(),{passive:true});
     this.on(root,'pointerover',e=>this.hover(e));
+    this.on(root,'pointermove',e=>{if(!this.tile&&e.target.closest('.tt-tile'))this.hover(e);});
     this.on(root,'focusin',e=>this.hover(e));
     this.on(root,'pointerout',e=>this.leave(e));
     this.on(root,'focusout',e=>this.leave(e));
@@ -523,10 +524,14 @@ export class LibraryPanel{
     }
     const file=this.fileData.get(b.closest('.tt-tile')??this.tile);
     if(cmd==='preview')return this.show(file,cmd);
+    // Keep the hovered button mounted so a click cannot re-trigger its flyout.
+    if(this.tools?.contains(b)&&['popout','fullscreen','chat','scene'].includes(cmd)){
+      this.float?.remove();this.float=this.activeButton=null;
+      return this.show(file,cmd,e.shiftKey);
+    }
     this.hideTools();
     switch(cmd){
       case 'alt':return this.show(file,mode,true);
-      case 'popout':case 'fullscreen':case 'chat':case 'scene':return this.show(file,cmd,e.shiftKey);
       case 'deleteMedia':return currentHistory().deleteMedia(file.id);
       case 'view':
         s[field]=view;this.paintHeader();this.save();return;

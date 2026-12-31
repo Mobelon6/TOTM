@@ -1576,8 +1576,7 @@ var registerMediaSidebar = async () => {
   const blacklistSettings = game.modules.shareMedia.settings.get(CONFIG.shareMedia.CONST.MODULE_SETTINGS.blacklistSettings);
   const { Collection: Collection3 } = foundry.utils;
   game["shm-media-collection"] = new Collection3(Object.entries(game.settings.get("totm", CONFIG.shareMedia.CONST.MODULE_SETTINGS.mediaHistory)));
-  const tabVisible = game.settings.get("totm", game.user?.isGM?"showHistoryGM":"showHistoryPlayers");
-  if (tabVisible && mediaSidebarSettings.enabled && !blacklistSettings.includes(game.userId)) {
+  if (mediaSidebarSettings.enabled && !blacklistSettings.includes(game.userId)) {
     CONFIG.ui.sidebar.TABS = Object.entries(CONFIG.ui.sidebar.TABS).reduce((acc, [tabName, obj]) => {
       if (tabName === "settings") {
         acc["shm-media-sidebar"] = {
@@ -3994,6 +3993,10 @@ Hooks.once("setup", () => {
   if (game.modules.get("share-media")?.active) return;
   const config = CONFIG.shareMedia;
   const module = game.modules.shareMedia;
+  // Role-dependent visibility must wait for the user collection.
+  if (!game.settings.get("totm", game.user.isGM ? "showHistoryGM" : "showHistoryPlayers")) {
+    delete CONFIG.ui.sidebar.TABS["shm-media-sidebar"];
+  }
   module.ui.detector = new config.ui.MediaDetector.implementation;
   module.ui.overlay = new config.ui.MediaOverlay.implementation;
   module.ui.browser = config.ui.MediaBrowser.implementation;

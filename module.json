@@ -1,7 +1,7 @@
 {
   "id": "totm",
   "title": "TOTM",
-  "description": "Standalone Share Media-derived module with popout/fullscreen presentation, visual-novel portraits, shared overlay tokens, and synchronized cursors and pings on shared images.",
+  "description": "Standalone Share Media-derived module with a searchable media browser, bookmarks, history, popout/fullscreen presentation, visual-novel portraits, shared overlay tokens, and synchronized cursors and pings on shared images.",
   "version": "3.15.0",
   "compatibility": {
     "minimum": "14.364",
